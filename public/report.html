@@ -4,10 +4,7 @@
   <meta charset="UTF-8" />
   <title>Report Item - Item Vault</title>
   <style>
-    * {
-      box-sizing: border-box;
-    }
-
+    * { box-sizing: border-box; }
     body {
       margin: 0;
       font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
@@ -19,7 +16,6 @@
       padding: 20px;
       color: #2c3e50;
     }
-
     .container {
       display: flex;
       flex-wrap: wrap;
@@ -30,51 +26,36 @@
       width: 100%;
       overflow: hidden;
     }
-
     .form-section {
       flex: 1;
       min-width: 350px;
       padding: 40px;
     }
-
     .form-section h2 {
       text-align: center;
       color: #007acc;
       margin-bottom: 30px;
       font-size: 28px;
     }
-
     form {
       display: flex;
       flex-direction: column;
       gap: 15px;
     }
-
-    label {
-      font-weight: 600;
-      color: #555;
-    }
-
+    label { font-weight: 600; color: #555; }
     input, select {
       padding: 12px;
       font-size: 1rem;
       border: 1px solid #ccc;
       border-radius: 8px;
-      transition: 0.3s ease;
       color: #2c3e50;
     }
-
-    input::placeholder {
-      color: #aaa;
-      font-style: italic;
-    }
-
+    input::placeholder { color: #aaa; font-style: italic; }
     input:focus, select:focus {
       border-color: #3498db;
       outline: none;
       box-shadow: 0 0 6px rgba(52, 152, 219, 0.3);
     }
-
     button {
       background-color: #3498db;
       color: white;
@@ -86,11 +67,7 @@
       cursor: pointer;
       transition: background 0.3s;
     }
-
-    button:hover {
-      background-color: #2c80b4;
-    }
-
+    button:hover { background-color: #2c80b4; }
     .image-section {
       flex: 1;
       min-width: 300px;
@@ -100,17 +77,12 @@
       justify-content: center;
       padding: 30px;
     }
-
     .image-section img {
       max-width: 100%;
       max-height: 400px;
       border-radius: 12px;
     }
-
-    #matchedReports {
-      margin-top: 30px;
-    }
-
+    #matchedReports { margin-top: 30px; }
     .matched-report {
       border: 1px solid #ccc;
       background-color: #f7f7f7;
@@ -119,170 +91,167 @@
       margin-bottom: 15px;
       color: #333;
     }
-
     .matched-report img {
       margin-top: 10px;
       border-radius: 6px;
       max-width: 150px;
     }
-
-    .matched-report p strong {
-      color: #007acc;
-    }
+    .matched-report p strong { color: #007acc; }
 
     @media (max-width: 800px) {
-      .container {
-        flex-direction: column;
-      }
-
-      .image-section {
-        order: -1;
-      }
+      .container { flex-direction: column; }
+      .image-section { order: -1; }
     }
   </style>
 </head>
 <body>
 
-  <div class="container">
-    <!-- Form Section -->
-    <div class="form-section">
-      <h2>📌 Report a Lost or Found Item</h2>
-      <form id="reportForm" enctype="multipart/form-data">
-        <label for="item">Item</label>
-        <input type="text" id="item" name="item" list="itemOptions" placeholder="Eg: ID Card, Book..." required />
-        <datalist id="itemOptions">
-          <option value="ID Card">
-          <option value="Bottle">
-          <option value="Books">
-        </datalist>
+<div class="container">
+  <!-- Form Section -->
+  <div class="form-section">
+    <h2>📌 Report a Lost or Found Item</h2>
+    <form id="reportForm" enctype="multipart/form-data">
+      <label for="item">Item</label>
+      <input type="text" id="item" name="item" list="itemOptions" placeholder="Eg: ID Card, Book..." required />
+      <datalist id="itemOptions">
+        <option value="ID Card">
+        <option value="Bottle">
+        <option value="Books">
+      </datalist>
 
-        <label>Color</label>
-        <input type="text" name="color" placeholder="Eg: Red, Blue, Black" required />
+      <label>Color</label>
+      <input type="text" name="color" placeholder="Eg: Red, Blue, Black" required />
 
-        <label>Location Details</label>
-        <input type="text" name="location1" placeholder="Campus Area / Building" required />
-        <input type="text" name="location2" placeholder="Floor / Hallway" />
-        <input type="text" name="location3" placeholder="Room / Desk" />
+      <label>Location Details</label>
+      <input type="text" name="location1" placeholder="Campus Area / Building" required />
+      <input type="text" name="location2" placeholder="Floor / Hallway" />
+      <input type="text" name="location3" placeholder="Room / Desk" />
 
-        <label>Upload Image</label>
-        <input type="file" name="image" />
-        <label>Optional Voice Message (for urgency detection)</label>
-<div>
-  <button type="button" id="startRecording">🎙️ Start Recording</button>
-  <button type="button" id="stopRecording" disabled>⏹️ Stop Recording</button>
-</div>
-<audio id="audioPreview" controls style="margin-top:10px;"></audio>
-<input type="hidden" id="audioBlob" name="audioBlob" />
+      <label>Upload Image</label>
+      <input type="file" name="image" />
 
+      <label>Optional Voice Message (for urgency detection)</label>
+      <div>
+        <button type="button" id="startRecording">🎙️ Start Recording</button>
+        <button type="button" id="stopRecording" disabled>⏹️ Stop Recording</button>
+      </div>
+      <audio id="audioPreview" controls style="margin-top:10px;"></audio>
 
-        <button type="submit">Submit Report</button>
-      </form>
+      <button type="submit">Submit Report</button>
+    </form>
 
-      <div id="matchedReports"></div>
-    </div>
-
-    <!-- Image Section -->
-    <div class="image-section">
-      <img src="https://cdn-icons-png.flaticon.com/512/3756/3756935.png" alt="Lost and Found Illustration" />
-    </div>
+    <div id="matchedReports"></div>
   </div>
 
-  <script>
-    document.getElementById('reportForm').addEventListener('submit', async function (e) {
-      e.preventDefault();
+  <!-- Image Section -->
+  <div class="image-section">
+    <img src="https://cdn-icons-png.flaticon.com/512/3756/3756935.png" alt="Lost and Found Illustration" />
+  </div>
+</div>
 
-      const form = new FormData(this);
-      if (this.recordedAudioFile) {
-  form.append('audio', this.recordedAudioFile);
-}
-      const itemType = form.get('item');
-      const type = new URLSearchParams(window.location.search).get('type');
-      const email = localStorage.getItem('email');
-      if (!email) {
-        alert('Please log in to report an item.');
-        return;
-      }
+<script>
+  // Initialize the audio property
+  document.getElementById('reportForm').recordedAudioFile = null;
 
-      form.append('type', type);
-      form.append('email', email);
+  document.getElementById('reportForm').addEventListener('submit', async function (e) {
+    e.preventDefault();
 
-      const res = await fetch('/api/report', {
-        method: 'POST',
-        body: form
-      });
+    const form = new FormData(this);
+    if (this.recordedAudioFile) {
+      form.append('audio', this.recordedAudioFile);
+    }
 
-      const data = await res.json();
+    const itemType = form.get('item');
+    const type = new URLSearchParams(window.location.search).get('type') || 'lost';
+    const email = localStorage.getItem('email');
+    if (!email) {
+      alert('Please log in to report an item.');
+      return;
+    }
 
-      if (data.match) {
-        alert('Perfect match found! Email sent to the other user.');
-      } else {
-        alert('Report submitted.');
-      }
+    form.append('type', type);
+    form.append('email', email);
 
-      const allReportsRes = await fetch('/api/reports');
-      const allReports = await allReportsRes.json();
+    console.log("Form submitting with:");
+    for (let pair of form.entries()) {
+      console.log(`${pair[0]}:`, pair[1]);
+    }
 
-      const matched = allReports.filter(report =>
-        report.item === itemType && report.email !== email
-      );
-
-      const displayDiv = document.getElementById('matchedReports');
-      displayDiv.innerHTML = `<h3 style="color:#2980b9;">Similar items reported by others:</h3>`;
-
-      if (matched.length === 0) {
-        displayDiv.innerHTML += `<p style="color:gray;">No similar reports found.<br><strong>THANK YOU FOR REPORTING</strong></p>`;
-      } else {
-        matched.forEach(report => {
-          const div = document.createElement('div');
-          div.className = 'matched-report';
-          div.innerHTML = `
-            <p><strong>Item:</strong> ${report.item}</p>
-            <p><strong>Color:</strong> ${report.color}</p>
-            <p><strong>Location:</strong> ${report.location.join(', ')}</p>
-            <p><strong>Emotion Priority:</strong> ${report.emotion || 'neutral'}</p>
-
-            ${report.image ? `<img src="${report.image}" alt="Reported item image" />` : ''}
-            <p style="color: green;"><em>Possible match!</em></p>
-            <p><em>THANK YOU 🙂</em></p>
-          `;
-          displayDiv.appendChild(div);
-        });
-      }
+    const res = await fetch('/api/report', {
+      method: 'POST',
+      body: form
     });
-    let mediaRecorder;
-let audioChunks = [];
 
-document.getElementById('startRecording').addEventListener('click', async () => {
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-  mediaRecorder = new MediaRecorder(stream);
-  audioChunks = [];
+    const data = await res.json();
 
-  mediaRecorder.ondataavailable = e => {
-    audioChunks.push(e.data);
-  };
+    if (data.match) {
+      alert('Perfect match found! Email sent to the other user.');
+    } else {
+      alert('Report submitted.');
+    }
 
-  mediaRecorder.onstop = () => {
-    const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
-    const audioUrl = URL.createObjectURL(audioBlob);
-    document.getElementById('audioPreview').src = audioUrl;
+    const allReportsRes = await fetch('/api/reports');
+    const allReports = await allReportsRes.json();
 
-    // Attach audio to FormData
-    const audioFile = new File([audioBlob], "voice_message.webm", { type: "audio/webm" });
-    document.getElementById('reportForm').recordedAudioFile = audioFile; // Save it for later use
-  };
+    const matched = allReports.filter(report =>
+      report.item === itemType && report.email !== email
+    );
 
-  mediaRecorder.start();
-  document.getElementById('startRecording').disabled = true;
-  document.getElementById('stopRecording').disabled = false;
-});
+    const displayDiv = document.getElementById('matchedReports');
+    displayDiv.innerHTML = `<h3 style="color:#2980b9;">Similar items reported by others:</h3>`;
 
-document.getElementById('stopRecording').addEventListener('click', () => {
-  mediaRecorder.stop();
-  document.getElementById('startRecording').disabled = false;
-  document.getElementById('stopRecording').disabled = true;
-});
+    if (matched.length === 0) {
+      displayDiv.innerHTML += `<p style="color:gray;">No similar reports found.<br><strong>THANK YOU FOR REPORTING</strong></p>`;
+    } else {
+      matched.forEach(report => {
+        const div = document.createElement('div');
+        div.className = 'matched-report';
+        div.innerHTML = `
+          <p><strong>Item:</strong> ${report.item}</p>
+          <p><strong>Color:</strong> ${report.color}</p>
+          <p><strong>Location:</strong> ${report.location.join(', ')}</p>
+          <p><strong>Emotion Priority:</strong> ${report.emotion || 'neutral'}</p>
+          ${report.image ? `<img src="${report.image}" alt="Reported item image" />` : ''}
+          <p style="color: green;"><em>Possible match!</em></p>
+          <p><em>THANK YOU 🙂</em></p>
+        `;
+        displayDiv.appendChild(div);
+      });
+    }
+  });
 
-  </script>
+  let mediaRecorder;
+  let audioChunks = [];
+
+  document.getElementById('startRecording').addEventListener('click', async () => {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    mediaRecorder = new MediaRecorder(stream);
+    audioChunks = [];
+
+    mediaRecorder.ondataavailable = e => {
+      audioChunks.push(e.data);
+    };
+
+    mediaRecorder.onstop = () => {
+      const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+      const audioUrl = URL.createObjectURL(audioBlob);
+      document.getElementById('audioPreview').src = audioUrl;
+
+      const audioFile = new File([audioBlob], "voice_message.webm", { type: "audio/webm" });
+      document.getElementById('reportForm').recordedAudioFile = audioFile;
+    };
+
+    mediaRecorder.start();
+    document.getElementById('startRecording').disabled = true;
+    document.getElementById('stopRecording').disabled = false;
+  });
+
+  document.getElementById('stopRecording').addEventListener('click', () => {
+    mediaRecorder.stop();
+    document.getElementById('startRecording').disabled = false;
+    document.getElementById('stopRecording').disabled = true;
+  });
+</script>
 
 </body>
 </html>
