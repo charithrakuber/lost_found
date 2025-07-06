@@ -31,29 +31,86 @@ const storage = multer.diskStorage({
   filename: (req, file, cb) => cb(null, Date.now() + '-' + file.originalname)
 });
 const upload = multer({ storage });
+const cpUpload = upload.fields([
+  { name: 'image', maxCount: 1 },
+  { name: 'audio', maxCount: 1 }
+]);
 /*console.log('Recieved body:',req.body);
 console.log('Recieved file:',req.file);*/
 // POST route to report an item
-app.post('/api/report', upload.single('image'), async (req, res) => {
+app.post('/api/report', cpUpload, async (req, res) => {
   try {
     const { item, color, location1, location2, location3, email, type } = req.body;
+    const locationArr = [location1, location2, location3].filter(Boolean);
 
-    // Prepare location array, filtering out undefined or empty
-   const locationArr = [location1, location2, location3].filter(Boolean);//
+    let emotionResult = 'neutral'; // default
+
+    // If audio uploaded, send to AssemblyAI for emotion detection
+    if (req.files && req.files.audio && req.files.audio[0]) {
+      const fs = require('fs');
+      const axios = require('axios');
+      const audioPath = req.files.audio[0].path;
+
+      const uploadRes = await axios({
+        method: 'post',
+        url: 'https://api.assemblyai.com/v2/upload',
+        headers: {
+          authorization: process.env.ASSEMBLY_API_KEY,
+          'transfer-encoding': 'chunked'
+        },
+        data: fs.createReadStream(audioPath)
+      });
+
+      const audioUrl = uploadRes.data.upload_url;
+
+      const transcriptRes = await axios.post(
+        'https://api.assemblyai.com/v2/transcript',
+        {
+          audio_url: audioUrl,
+          emotion_detection: true
+        },
+        {
+          headers: {
+            authorization: process.env.ASSEMBLY_API_KEY,
+            'content-type': 'application/json'
+          }
+        }
+      );
+
+      const transcriptId = transcriptRes.data.id;
+
+      // Polling for completion
+      let status = 'processing';
+      let finalRes;
+      while (status !== 'completed' && status !== 'error') {
+        await new Promise(resolve => setTimeout(resolve, 3000)); // wait 3s
+        const check = await axios.get(`https://api.assemblyai.com/v2/transcript/${transcriptId}`, {
+          headers: { authorization: process.env.ASSEMBLY_API_KEY }
+        });
+        status = check.data.status;
+        finalRes = check.data;
+      }
+
+      if (finalRes.emotion_scores && finalRes.emotion_scores.length > 0) {
+        emotionResult = finalRes.emotion_scores[0].emotion; // e.g., 'sadness'
+        console.log('Detected Emotion:', emotionResult);
+      }
+    }
 
     const newItem = new Item({
       item,
       color,
-      location : locationArr,
-      /*location1,
-      location2,
-      location3,*/
-      image: req.file ? '/uploads/' + req.file.filename : '',
+      location: locationArr,
+      image: req.files?.image?.[0] ? '/uploads/' + req.files.image[0].filename : '',
       email,
-      type
+      type,
+      emotion: emotionResult // ⬅️ add this
     });
 
     await newItem.save();
+
+    // (matching + email logic remains same...)
+
 
     // Find matches with opposite type and same item, color, location
     const oppositeType = type === 'lost' ? 'found' : 'lost';
