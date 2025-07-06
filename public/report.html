@@ -150,78 +150,9 @@
 </div>
 
 <script>
-  // Initialize the audio property
-  document.getElementById('reportForm').recordedAudioFile = null;
-
-  document.getElementById('reportForm').addEventListener('submit', async function (e) {
-    e.preventDefault();
-
-    const form = new FormData(this);
-    if (this.recordedAudioFile) {
-      form.append('audio', this.recordedAudioFile);
-    }
-
-    const itemType = form.get('item');
-    const type = new URLSearchParams(window.location.search).get('type') || 'lost';
-    const email = localStorage.getItem('email');
-    if (!email) {
-      alert('Please log in to report an item.');
-      return;
-    }
-
-    form.append('type', type);
-    form.append('email', email);
-
-    console.log("Form submitting with:");
-    for (let pair of form.entries()) {
-      console.log(`${pair[0]}:`, pair[1]);
-    }
-
-    const res = await fetch('/api/report', {
-      method: 'POST',
-      body: form
-    });
-
-    const data = await res.json();
-
-    if (data.match) {
-      alert('Perfect match found! Email sent to the other user.');
-    } else {
-      alert('Report submitted.');
-    }
-
-    const allReportsRes = await fetch('/api/reports');
-    const allReports = await allReportsRes.json();
-
-    const matched = allReports.filter(report =>
-      report.item === itemType && report.email !== email
-    );
-
-    const displayDiv = document.getElementById('matchedReports');
-    displayDiv.innerHTML = `<h3 style="color:#2980b9;">Similar items reported by others:</h3>`;
-
-    if (matched.length === 0) {
-      displayDiv.innerHTML += `<p style="color:gray;">No similar reports found.<br><strong>THANK YOU FOR REPORTING</strong></p>`;
-    } else {
-      matched.forEach(report => {
-        const div = document.createElement('div');
-        div.className = 'matched-report';
-        div.innerHTML = `
-          <p><strong>Item:</strong> ${report.item}</p>
-          <p><strong>Color:</strong> ${report.color}</p>
-          <p><strong>Location:</strong> ${report.location.join(', ')}</p>
-          <p><strong>Emotion Priority:</strong> ${report.emotion || 'neutral'}</p>
-          ${report.image ? `<img src="${report.image}" alt="Reported item image" />` : ''}
-          <p style="color: green;"><em>Possible match!</em></p>
-          <p><em>THANK YOU 🙂</em></p>
-        `;
-        displayDiv.appendChild(div);
-      });
-    }
-  });
-
   let mediaRecorder;
   let audioChunks = [];
+  let recordedAudioFile = null; // 👈 Global variable to store audio
 
   document.getElementById('startRecording').addEventListener('click', async () => {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -237,8 +168,7 @@
       const audioUrl = URL.createObjectURL(audioBlob);
       document.getElementById('audioPreview').src = audioUrl;
 
-      const audioFile = new File([audioBlob], "voice_message.webm", { type: "audio/webm" });
-      document.getElementById('reportForm').recordedAudioFile = audioFile;
+      recordedAudioFile = new File([audioBlob], 'voice_message.webm', { type: 'audio/webm' });
     };
 
     mediaRecorder.start();
@@ -251,7 +181,78 @@
     document.getElementById('startRecording').disabled = false;
     document.getElementById('stopRecording').disabled = true;
   });
+
+  document.getElementById('reportForm').addEventListener('submit', async function (e) {
+    e.preventDefault();
+
+    const form = new FormData(this);
+    if (recordedAudioFile) {
+      form.append('audio', recordedAudioFile); // 👈 Attach audio safely
+    }
+
+    const itemType = form.get('item');
+    const type = new URLSearchParams(window.location.search).get('type');
+    const email = localStorage.getItem('email');
+
+    if (!email) {
+      alert('Please log in to report an item.');
+      return;
+    }
+
+    form.append('type', type);
+    form.append('email', email);
+
+    try {
+      const res = await fetch('/api/report', {
+        method: 'POST',
+        body: form
+      });
+
+      const data = await res.json();
+
+      if (data.match) {
+        alert('Perfect match found! Email sent to the other user.');
+      } else {
+        alert('Report submitted.');
+      }
+
+      // Fetch and display similar items
+      const allReportsRes = await fetch('/api/reports');
+      const allReports = await allReportsRes.json();
+
+      const matched = allReports.filter(report =>
+        report.item === itemType && report.email !== email
+      );
+
+      const displayDiv = document.getElementById('matchedReports');
+      displayDiv.innerHTML = `<h3 style="color:#2980b9;">Similar items reported by others:</h3>`;
+
+      if (matched.length === 0) {
+        displayDiv.innerHTML += `<p style="color:gray;">No similar reports found.<br><strong>THANK YOU FOR REPORTING</strong></p>`;
+      } else {
+        matched.forEach(report => {
+          const div = document.createElement('div');
+          div.className = 'matched-report';
+          div.innerHTML = `
+            <p><strong>Item:</strong> ${report.item}</p>
+            <p><strong>Color:</strong> ${report.color}</p>
+            <p><strong>Location:</strong> ${report.location.join(', ')}</p>
+            <p><strong>Emotion Priority:</strong> ${report.emotion || 'neutral'}</p>
+            ${report.image ? `<img src="${report.image}" alt="Reported item image" />` : ''}
+            <p style="color: green;"><em>Possible match!</em></p>
+            <p><em>THANK YOU 🙂</em></p>
+          `;
+          displayDiv.appendChild(div);
+        });
+      }
+
+    } catch (err) {
+      console.error('Submission failed:', err);
+      alert('An error occurred while submitting. Please try again.');
+    }
+  });
 </script>
+
 
 </body>
 </html>
