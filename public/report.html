@@ -166,6 +166,14 @@
 
         <label>Upload Image</label>
         <input type="file" name="image" />
+        <label>Optional Voice Message (for urgency detection)</label>
+<div>
+  <button type="button" id="startRecording">🎙️ Start Recording</button>
+  <button type="button" id="stopRecording" disabled>⏹️ Stop Recording</button>
+</div>
+<audio id="audioPreview" controls style="margin-top:10px;"></audio>
+<input type="hidden" id="audioBlob" name="audioBlob" />
+
 
         <button type="submit">Submit Report</button>
       </form>
@@ -184,6 +192,9 @@
       e.preventDefault();
 
       const form = new FormData(this);
+      if (this.recordedAudioFile) {
+  form.append('audio', this.recordedAudioFile);
+}
       const itemType = form.get('item');
       const type = new URLSearchParams(window.location.search).get('type');
       const email = localStorage.getItem('email');
@@ -228,6 +239,8 @@
             <p><strong>Item:</strong> ${report.item}</p>
             <p><strong>Color:</strong> ${report.color}</p>
             <p><strong>Location:</strong> ${report.location.join(', ')}</p>
+            <p><strong>Emotion Priority:</strong> ${report.emotion || 'neutral'}</p>
+
             ${report.image ? `<img src="${report.image}" alt="Reported item image" />` : ''}
             <p style="color: green;"><em>Possible match!</em></p>
             <p><em>THANK YOU 🙂</em></p>
@@ -236,6 +249,39 @@
         });
       }
     });
+    let mediaRecorder;
+let audioChunks = [];
+
+document.getElementById('startRecording').addEventListener('click', async () => {
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  mediaRecorder = new MediaRecorder(stream);
+  audioChunks = [];
+
+  mediaRecorder.ondataavailable = e => {
+    audioChunks.push(e.data);
+  };
+
+  mediaRecorder.onstop = () => {
+    const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+    const audioUrl = URL.createObjectURL(audioBlob);
+    document.getElementById('audioPreview').src = audioUrl;
+
+    // Attach audio to FormData
+    const audioFile = new File([audioBlob], "voice_message.webm", { type: "audio/webm" });
+    document.getElementById('reportForm').recordedAudioFile = audioFile; // Save it for later use
+  };
+
+  mediaRecorder.start();
+  document.getElementById('startRecording').disabled = true;
+  document.getElementById('stopRecording').disabled = false;
+});
+
+document.getElementById('stopRecording').addEventListener('click', () => {
+  mediaRecorder.stop();
+  document.getElementById('startRecording').disabled = false;
+  document.getElementById('stopRecording').disabled = true;
+});
+
   </script>
 
 </body>
