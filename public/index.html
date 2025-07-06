@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>ItemVault Login</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body, html {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    .container {
+      display: flex;
+      height: 100vh;
+      background-color: #f4f6f9;
+      transition: background 0.4s, color 0.4s;
+    }
+
+    .left, .center, .right {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 30px;
+    }
+
+    .left {
+      background: linear-gradient(to bottom right, #4facfe, #00f2fe);
+      color: white;
+      text-align: center;
+    }
+
+    .left h1 {
+      font-size: 36px;
+      margin-bottom: 10px;
+    }
+
+    .left p {
+      font-size: 18px;
+      max-width: 300px;
+    }
+
+    .center {
+      background: white;
+    }
+
+    .login-box {
+      width: 100%;
+      max-width: 400px;
+      padding: 40px;
+      border-radius: 15px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+      position: relative;
+      text-align: center;
+      background: white;
+    }
+
+    .login-box h2 {
+      margin-bottom: 30px;
+      color: #333;
+    }
+
+    .theme-toggle {
+      position: absolute;
+      top: 15px;
+      right: 15px;
+      cursor: pointer;
+      font-size: 20px;
+      color: #007bff;
+    }
+
+    .input-group {
+      position: relative;
+      margin-bottom: 20px;
+    }
+
+    .input-group i {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      color: #999;
+    }
+
+    input {
+      width: 100%;
+      padding: 12px 12px 12px 40px;
+      font-size: 16px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      transition: 0.3s;
+    }
+
+    input:focus {
+      border-color: #007BFF;
+      outline: none;
+      box-shadow: 0 0 5px rgba(0, 123, 255, 0.3);
+    }
+
+    button {
+      width: 100%;
+      padding: 12px;
+      background: #007BFF;
+      border: none;
+      color: white;
+      font-size: 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.3s;
+    }
+
+    button:hover {
+      background: #0056b3;
+    }
+
+    .right img {
+      max-width: 90%;
+      max-height: 90%;
+      border-radius: 15px;
+      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+    }
+
+    /* Dark Theme */
+    body.dark-mode .container {
+      background: #1c1e22;
+    }
+
+    body.dark-mode .center {
+      background: #2a2d33;
+    }
+
+    body.dark-mode .login-box {
+      background: #2a2d33;
+      color: #f1f1f1;
+    }
+
+    body.dark-mode input {
+      background: #333;
+      color: #fff;
+      border: 1px solid #666;
+    }
+
+    body.dark-mode input:focus {
+      border-color: #66aaff;
+    }
+
+    body.dark-mode .right {
+      background: #1f1f1f;
+    }
+
+    @media (max-width: 1000px) {
+      .container {
+        flex-direction: column;
+      }
+
+      .left, .center, .right {
+        flex: none;
+        width: 100%;
+        height: auto;
+      }
+
+      .right img {
+        width: 60%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Left: Welcome Message -->
+    <div class="left">
+      <div>
+        <h1>Welcome to ItemVault</h1>
+        <p>Securely report or find your lost items within your college campus. Quick, smart, and connected.</p>
+      </div>
+    </div>
+
+    <!-- Center: Login Form -->
+    <div class="center">
+      <div class="login-box">
+        <i class="fas fa-moon theme-toggle" onclick="toggleTheme()" title="Toggle theme"></i>
+        <h2>Login</h2>
+        <form onsubmit="login(event)">
+          <div class="input-group">
+            <i class="fas fa-envelope"></i>
+            <input type="email" id="email" placeholder="Enter Email" required />
+          </div>
+          <div class="input-group">
+            <i class="fas fa-lock"></i>
+            <input type="password" placeholder="Enter Password" required />
+          </div>
+          <button type="submit">Login</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Right: Image -->
+    <div class="right">
+      <img src="myitem.png/myitem.jpg" alt="ItemVault Illustration" />
+    </div>
+  </div>
+
+  <script>
+    function login(e) {
+      e.preventDefault();
+      const email = document.getElementById('email').value;
+      localStorage.setItem('email', email);
+      location.href = 'home.html';
+    }
+
+    function toggleTheme() {
+      document.body.classList.toggle('dark-mode');
+      localStorage.setItem('theme', document.body.classList.contains('dark-mode') ? 'dark' : 'light');
+    }
+
+    window.onload = () => {
+      const savedTheme = localStorage.getItem('theme');
+      if (savedTheme === 'dark') {
+        document.body.classList.add('dark-mode');
+      }
+    };
+  </script>
+</body>
+</html>

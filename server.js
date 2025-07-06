@@ -1,0 +1,158 @@
+
+require('dotenv').config();
+console.log('MAIL_USER:', process.env.MAIL_USER);
+console.log('MAIL_PASS:', process.env.MAIL_PASS ? 'Exists' : 'Missing');
+const express = require('express');
+const mongoose = require('mongoose');
+const cors = require('cors');
+const bodyParser = require('body-parser');
+const multer = require('multer');
+const nodemailer = require('nodemailer');
+const Item = require('./models/Item');
+
+const app = express();
+
+// Middleware
+app.use(express.json());
+app.use(cors());
+app.use(bodyParser.json());
+app.use(express.static('public'));
+app.use('/uploads', express.static('uploads'));
+
+// DB connection
+console.log('Mongo URI:', process.env.MONGO_URI);
+mongoose.connect(process.env.MONGO_URI)
+  .then(() => console.log('DB connected'))
+  .catch(err => console.error('DB connection error:', err));
+
+// File upload setup
+const storage = multer.diskStorage({
+  destination: (req, file, cb) => cb(null, 'uploads/'),
+  filename: (req, file, cb) => cb(null, Date.now() + '-' + file.originalname)
+});
+const upload = multer({ storage });
+/*console.log('Recieved body:',req.body);
+console.log('Recieved file:',req.file);*/
+// POST route to report an item
+app.post('/api/report', upload.single('image'), async (req, res) => {
+  try {
+    const { item, color, location1, location2, location3, email, type } = req.body;
+
+    // Prepare location array, filtering out undefined or empty
+   const locationArr = [location1, location2, location3].filter(Boolean);//
+
+    const newItem = new Item({
+      item,
+      color,
+      location : locationArr,
+      /*location1,
+      location2,
+      location3,*/
+      image: req.file ? '/uploads/' + req.file.filename : '',
+      email,
+      type
+    });
+
+    await newItem.save();
+
+    // Find matches with opposite type and same item, color, location
+    const oppositeType = type === 'lost' ? 'found' : 'lost';
+
+    const matches = await Item.find({
+      item,
+      color,
+      location: { $in: locationArr },
+      type: oppositeType,
+      email: { $ne: email }  // exclude self
+    });
+
+    if (matches.length > 0) {
+      console.log('Matches found:', matches.length);
+
+      for (const match of matches) {
+        const subjectToNewUser = type === 'lost'
+          ? 'Good news! Your lost item may have been found'
+          : 'Good news! Your found item may match a lost item';
+
+        const messageToNewUser = `Hello,
+
+We found a matching item for the ${type} item you reported:
+Item: ${match.item}
+Color: ${match.color}
+Location: ${match.location.join(', ')}
+Contact the other user at: ${match.email}
+
+Please get in touch to confirm.
+
+Thanks,
+Team Item-Vaultnpm install mongodb@latest
+`;
+
+        await sendMatchEmail(newItem.email, subjectToNewUser, messageToNewUser);
+
+        const subjectToMatchUser = oppositeType === 'lost'
+          ? 'Potential match for lost item you reported'
+          : 'Potential match for found item you reported';
+
+        const messageToMatchUser = `Hello,
+
+Someone reported an item that may match the item you ${oppositeType}:
+Item: ${newItem.item}
+Color: ${newItem.color}
+Location: ${newItem.location.join(', ')}
+Contact the other user at: ${newItem.email}
+
+Please get in touch to confirm.
+
+Thanks,
+Team ITEM-VAULT `;
+
+        await sendMatchEmail(match.email, subjectToMatchUser, messageToMatchUser);
+      }
+
+      return res.json({ match: true });
+    }
+
+    res.json({ match: false });
+
+  } catch (err) {
+    console.error('Error reporting item:', err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+// Email sending function
+async function sendMatchEmail(to, subject, text) {
+  const transporter = nodemailer.createTransport({
+    service: 'gmail',
+    auth: {
+      user: process.env.MAIL_USER,
+      pass: process.env.MAIL_PASS
+    }
+  });
+
+  try {
+    await transporter.sendMail({
+      from: process.env.MAIL_USER,
+      to,
+      subject,
+      text
+    });
+    console.log(`Email sent to ${to}`);
+  } catch (error) {
+    console.error('Error sending email:', error);
+  }
+}
+
+// Get all reports route
+app.get('/api/reports', async (req, res) => {
+  try {
+    const items = await Item.find().sort({ date: -1 }); // newest first, 'date' field in schema
+    res.json(items);
+  } catch (err) {
+    console.error('Failed to fetch reports:', err);
+    res.status(500).json({ error: 'Server error while fetching reports' });
+  }
+});
+
+app.listen(3000, () => console.log('Server running at http://localhost:3000'));

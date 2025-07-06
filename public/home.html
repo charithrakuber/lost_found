@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Select Report Type</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #f4f6f9;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+
+    .container {
+      text-align: center;
+      background: white;
+      padding: 40px 30px;
+      border-radius: 12px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+    }
+
+    h2 {
+      margin-bottom: 30px;
+      color: #2c3e50;
+    }
+
+    .btn {
+      padding: 12px 25px;
+      margin: 10px;
+      font-size: 16px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: background 0.3s;
+    }
+
+    .btn-lost {
+      background-color: #e74c3c;
+      color: white;
+    }
+
+    .btn-lost:hover {
+      background-color: #c0392b;
+    }
+
+    .btn-found {
+      background-color: #27ae60;
+      color: white;
+    }
+
+    .btn-found:hover {
+      background-color: #1e8449;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h2>What would you like to report?</h2>
+    <button class="btn btn-lost" onclick="choose('lost')">Lost Item</button>
+    <button class="btn btn-found" onclick="choose('found')">Found Item</button>
+  </div>
+
+  <script>
+    function choose(type) {
+      location.href = `report.html?type=${type}`;
+    }
+  </script>
+
+</body>
+</html>

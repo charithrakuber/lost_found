@@ -1,0 +1,21 @@
+<table>
+  <thead><tr><th>Item</th><th>Type</th><th>Color</th><th>Location</th></tr></thead>
+  <tbody id="list"></tbody>
+</table>
+
+<script>
+fetch('/api/items')
+  .then(res => res.json())
+  .then(data => {
+    const tbody = document.getElementById('list');
+    data.forEach(item => {
+      const row = `<tr>
+        <td>${item.item}</td>
+        <td>${item.type}</td>
+        <td>${item.color}</td>
+        <td>${item.location.join(', ')}</td>
+      </tr>`;
+      tbody.innerHTML += row;
+    });
+  });
+</script>
