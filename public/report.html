@@ -204,7 +204,7 @@
     form.append('email', email);
 
     try {
-      const res = await fetch('/api/report', {
+      const res = await fetch('http://localhost:3000/api/report', {
         method: 'POST',
         body: form
       });
@@ -218,7 +218,7 @@
       }
 
       // Fetch and display similar items
-      const allReportsRes = await fetch('/api/reports');
+      const allReportsRes = await fetch('http://localhost:3000/api/reports');
       const allReports = await allReportsRes.json();
 
       const matched = allReports.filter(report =>

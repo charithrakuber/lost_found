@@ -90,7 +90,6 @@ app.post('/api/report', cpUpload, async (req, res) => {
         'https://api.assemblyai.com/v2/transcript',
         {
           audio_url: audioUrl,
-          auto_transcribe: true,
           emotion_detection: true
         },
         {
@@ -116,6 +115,9 @@ app.post('/api/report', cpUpload, async (req, res) => {
         status = check.data.status;
         finalRes = check.data;
       }
+      if (status !== 'completed') {
+  return res.status(500).json({ error: 'Transcription failed or timed out' });
+}
 
       if (finalRes.emotion_scores && finalRes.emotion_scores.length > 0) {
   emotionResult = finalRes.emotion_scores[0].emotion;
@@ -126,9 +128,9 @@ if (finalRes.text) {
   const { item: extractedItem, color: extractedColor, locations: extractedLocations } = extractKeywordsFromText(finalRes.text);
 
   // Only auto-fill if fields are missing in the form
-  if (!req.body.item) req.body.item = extractedItem;
-  if (!req.body.color) req.body.color = extractedColor;
-  if (!req.body.location1 && !req.body.location2 && !req.body.location3 && extractedLocations.length) {
+  if (!item) req.body.item = extractedItem;
+  if (color) req.body.color = extractedColor;
+  if (!location1 && !location2 && !location3 && extractedLocations.length) {
     req.body.location1 = extractedLocations[0] || '';
     req.body.location2 = extractedLocations[1] || '';
     req.body.location3 = extractedLocations[2] || '';
@@ -137,8 +139,7 @@ if (finalRes.text) {
 console.log('Extracted from audio:', { extractedItem, extractedColor, extractedLocations });
 console.log('Transcript text:', finalRes.text);
 }
-const { item, color, location1, location2, location3, email, type } = req.body;
-const locationArr = [location1, location2, location3].filter(Boolean);
+const locationArr = [req.body.location1, req.body.location2,req.body. location3].filter(Boolean);
     }
 
 
