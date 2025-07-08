@@ -35,9 +35,7 @@ const cpUpload = upload.fields([
   { name: 'image', maxCount: 1 },
   { name: 'audio', maxCount: 1 }
 ]);
-/*console.log('Recieved body:',req.body);
-console.log('Recieved file:',req.file);*/
-// POST route to report an item
+
 function extractKeywordsFromText(text) {
   const lowerText = text.toLowerCase();
   let item = '';
@@ -57,7 +55,10 @@ function extractKeywordsFromText(text) {
 }
 
 app.post('/api/report', cpUpload, async (req, res) => {
+  console.log('🔔 Report API hit');
   try {
+    console.log('Body:', req.body);
+    console.log('Files:', req.files);
     const { item, color, location1, location2, location3, email, type } = req.body;
     const locationArr = [location1, location2, location3].filter(Boolean);
 
@@ -133,8 +134,7 @@ if (finalRes.text) {
     req.body.location3 = extractedLocations[2] || '';
   }
 
-  console.log('Extracted from audio:', { extractedItem, extractedColor, extractedLocations });
-
+console.log('Extracted from audio:', { extractedItem, extractedColor, extractedLocations });
 console.log('Transcript text:', finalRes.text);
 }
 const { item, color, location1, location2, location3, email, type } = req.body;

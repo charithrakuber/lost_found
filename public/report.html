@@ -187,7 +187,8 @@
 
     const form = new FormData(this);
     if (recordedAudioFile) {
-      form.append('audio', recordedAudioFile); // 👈 Attach audio safely
+      form.append('audio', recordedAudioFile);
+       console.log('Audio file added:', recordedAudioFile);// 👈 Attach audio safely
     }
 
     const itemType = form.get('item');
