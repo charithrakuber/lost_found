@@ -65,6 +65,8 @@ app.post('/api/report', cpUpload, async (req, res) => {
 
     // If audio uploaded, send to AssemblyAI for emotion detection
     if (req.files && req.files.audio && req.files.audio[0]) {
+      console.log('Audio file received on server:', req.files.audio[0].originalname);
+
       const fs = require('fs');
       const axios = require('axios');
       const audioPath = req.files.audio[0].path;
@@ -78,6 +80,8 @@ app.post('/api/report', cpUpload, async (req, res) => {
         },
         data: fs.createReadStream(audioPath)
       });
+      console.log('AssemblyAI Upload URL:', uploadRes.data.upload_url);
+
 
       const audioUrl = uploadRes.data.upload_url;
 
@@ -102,6 +106,8 @@ app.post('/api/report', cpUpload, async (req, res) => {
       let status = 'processing';
       let finalRes;
       while (status !== 'completed' && status !== 'error') {
+        console.log('Polling status:', status);
+
         await new Promise(resolve => setTimeout(resolve, 3000)); // wait 3s
         const check = await axios.get(`https://api.assemblyai.com/v2/transcript/${transcriptId}`, {
           headers: { authorization: process.env.ASSEMBLY_API_KEY }
