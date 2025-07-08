@@ -38,6 +38,24 @@ const cpUpload = upload.fields([
 /*console.log('Recieved body:',req.body);
 console.log('Recieved file:',req.file);*/
 // POST route to report an item
+function extractKeywordsFromText(text) {
+  const lowerText = text.toLowerCase();
+  let item = '';
+  let color = '';
+  let locations = [];
+
+  const itemWords = ['wallet', 'bag', 'phone', 'watch', 'keys', 'laptop', 'umbrella', 'id card', 'purse'];
+  for (const word of itemWords) { if (lowerText.includes(word)) item = word; }
+
+  const colorWords = ['black', 'white', 'red', 'blue', 'green', 'yellow', 'pink', 'brown', 'grey', 'orange', 'purple'];
+  for (const word of colorWords) { if (lowerText.includes(word)) color = word; }
+
+  const locationWords = ['majestic', 'railway', 'bus', 'mall', 'college', 'station', 'market', 'temple', 'theatre', 'hospital', 'metro'];
+  locations = locationWords.filter(loc => lowerText.includes(loc));
+
+  return { item, color, locations };
+}
+
 app.post('/api/report', cpUpload, async (req, res) => {
   try {
     const { item, color, location1, location2, location3, email, type } = req.body;
@@ -67,6 +85,7 @@ app.post('/api/report', cpUpload, async (req, res) => {
         'https://api.assemblyai.com/v2/transcript',
         {
           audio_url: audioUrl,
+          auto_transcribe: true,
           emotion_detection: true
         },
         {
@@ -92,10 +111,30 @@ app.post('/api/report', cpUpload, async (req, res) => {
       }
 
       if (finalRes.emotion_scores && finalRes.emotion_scores.length > 0) {
-        emotionResult = finalRes.emotion_scores[0].emotion; // e.g., 'sadness'
-        console.log('Detected Emotion:', emotionResult);
-      }
+  emotionResult = finalRes.emotion_scores[0].emotion;
+  console.log('Detected Emotion:', emotionResult);
+}
+
+if (finalRes.text) {
+  const { item: extractedItem, color: extractedColor, locations: extractedLocations } = extractKeywordsFromText(finalRes.text);
+
+  // Only auto-fill if fields are missing in the form
+  if (!req.body.item) req.body.item = extractedItem;
+  if (!req.body.color) req.body.color = extractedColor;
+  if (!req.body.location1 && !req.body.location2 && !req.body.location3 && extractedLocations.length) {
+    req.body.location1 = extractedLocations[0] || '';
+    req.body.location2 = extractedLocations[1] || '';
+    req.body.location3 = extractedLocations[2] || '';
+  }
+
+  console.log('Extracted from audio:', { extractedItem, extractedColor, extractedLocations });
+
+console.log('Transcript text:', finalRes.text);
+}
+const { item, color, location1, location2, location3, email, type } = req.body;
+const locationArr = [location1, location2, location3].filter(Boolean);
     }
+
 
     const newItem = new Item({
       item,

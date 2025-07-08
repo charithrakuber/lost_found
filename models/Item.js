@@ -10,7 +10,12 @@ const itemSchema = new mongoose.Schema({
   location2:String,
   location3:String,*/
   image: String,
+  audio: String, 
   email: String,
+  emotion: {
+    type: String,
+    default: "neutral"  // detected emotion like "sadness", "anger", etc.
+  },
   date: { type: Date, default: Date.now }
 });
 const Item = mongoose.model('Item', itemSchema);
