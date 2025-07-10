@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Daily Quests - Item Vault</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #e8f5e9;
+      padding: 20px;
+    }
+    h1 {
+      text-align: center;
+      color: #2e7d32;
+    }
+    .quest {
+      background: white;
+      border-left: 5px solid #66bb6a;
+      margin: 15px auto;
+      padding: 15px;
+      border-radius: 10px;
+      max-width: 600px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .quest-title {
+      font-weight: bold;
+      color: #333;
+    }
+    .quest-points {
+      background: #4caf50;
+      color: white;
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 0.9em;
+    }
+    button {
+      background: #388e3c;
+      color: white;
+      padding: 6px 12px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    button:disabled {
+      background: gray;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>🎯 Daily Quests</h1>
+
+  <div id="questList"></div>
+
+  <script>
+    const userEmail = prompt("Enter your registered email:");
+
+    const quests = [
+      { id: 'q1', title: 'Report a lost item', points: 50 },
+      { id: 'q2', title: 'Report a found item', points: 50 },
+      { id: 'q3', title: 'Verify a matching item', points: 75 },
+      { id: 'q4', title: 'Refer a friend to use Item Vault', points: 100 },
+      { id: 'q5', title: 'Complete 3 reports in 1 day', points: 150 }
+    ];
+
+    async function checkCompletedQuests() {
+      const res = await fetch(`/api/user/quests?email=${userEmail}`);
+      const data = await res.json();
+      return data.completed || [];
+    }
+
+    async function completeQuest(questId, points) {
+      const res = await fetch('/api/rewards/addPoints', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: userEmail, points })
+      });
+
+      if (res.ok) {
+        // Mark quest as completed in backend
+        await fetch('/api/user/quests/complete', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: userEmail, questId })
+        });
+
+        alert(`✅ Quest completed! You earned ${points} points.`);
+        location.reload();
+      } else {
+        alert('❌ Failed to reward points.');
+      }
+    }
+
+    async function renderQuests() {
+      const completed = await checkCompletedQuests();
+      const container = document.getElementById('questList');
+
+      quests.forEach(q => {
+        const div = document.createElement('div');
+        div.className = 'quest';
+
+        const left = document.createElement('div');
+        left.innerHTML = `<div class="quest-title">${q.title}</div><div class="quest-points">${q.points} pts</div>`;
+
+        const button = document.createElement('button');
+        button.textContent = completed.includes(q.id) ? 'Completed' : 'Complete';
+        button.disabled = completed.includes(q.id);
+        button.onclick = () => completeQuest(q.id, q.points);
+
+        div.appendChild(left);
+        div.appendChild(button);
+
+        container.appendChild(div);
+      });
+    }
+
+    renderQuests();
+  </script>
+
+</body>
+</html>

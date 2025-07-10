@@ -2,23 +2,51 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Select Report Type</title>
+  <title>Item Vault Dashboard</title>
   <style>
     body {
       margin: 0;
       padding: 0;
       background-color: #f4f6f9;
       font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    header {
+      background-color: #4caf50;
+      color: white;
+      padding: 20px;
+      text-align: center;
+    }
+
+    nav {
+      background-color: #2e7d32;
       display: flex;
       justify-content: center;
-      align-items: center;
-      height: 100vh;
+      gap: 20px;
+      padding: 15px;
+      flex-wrap: wrap;
+    }
+
+    nav a {
+      color: white;
+      text-decoration: none;
+      font-weight: bold;
+      padding: 8px 16px;
+      background: #388e3c;
+      border-radius: 8px;
+      transition: background 0.3s ease;
+    }
+
+    nav a:hover {
+      background: #66bb6a;
     }
 
     .container {
       text-align: center;
       background: white;
       padding: 40px 30px;
+      margin: 40px auto;
+      max-width: 600px;
       border-radius: 12px;
       box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
     }
@@ -59,6 +87,19 @@
   </style>
 </head>
 <body>
+
+  <header>
+    <h1>Welcome to Item Vault Dashboard</h1>
+    <p>Report items, earn rewards, and climb the leaderboard!</p>
+  </header>
+
+  <nav>
+    <a href="rewards.html">🎁 Rewards</a>
+    <a href="quests.html">🧭 Quests</a>
+    <a href="leaderboard.html">🥇 Leaderboard</a>
+    <a href="terms.html" target="_blank">📜 Terms</a>
+    <a href="index.html">🚪 Logout</a>
+  </nav>
 
   <div class="container">
     <h2>What would you like to report?</h2>

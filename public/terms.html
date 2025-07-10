@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Terms & Conditions - Item Vault</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #fff;
+      padding: 30px;
+      line-height: 1.6;
+      color: #333;
+    }
+    h1 {
+      text-align: center;
+      margin-bottom: 20px;
+      color: #2c3e50;
+    }
+    .terms-box {
+      max-width: 800px;
+      margin: auto;
+      padding: 25px;
+      background: #f9f9f9;
+      border-radius: 10px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    .checkbox {
+      margin-top: 20px;
+      text-align: center;
+    }
+    button {
+      margin-top: 15px;
+      background: #4caf50;
+      color: white;
+      padding: 10px 20px;
+      border: none;
+      border-radius: 8px;
+      font-size: 1em;
+      cursor: pointer;
+    }
+    button:disabled {
+      background: gray;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Terms & Conditions</h1>
+
+  <div class="terms-box">
+    <p>Welcome to <strong>Item Vault</strong>! Before using our platform, please read the following:</p>
+
+    <ul>
+      <li>🔐 Your email is used to send match notifications and reward updates.</li>
+      <li>🎙️ Voice input is analyzed using AI to extract item details and emotions for prioritization.</li>
+      <li>🏆 Users earn points for helpful actions like reporting found items or verifying matches.</li>
+      <li>🎁 Points can be redeemed for rewards like coupons, vouchers, and badges.</li>
+      <li>📊 Your name, points, and badges may appear on the public leaderboard.</li>
+      <li>🛡️ We do not share your data with third parties. All data is stored securely in MongoDB.</li>
+    </ul>
+
+    <div class="checkbox">
+      <input type="checkbox" id="agreeCheck" onchange="toggleButton()">
+      <label for="agreeCheck"> I agree to the above Terms & Conditions.</label><br>
+      <button id="continueBtn" disabled onclick="proceed()">Continue</button>
+    </div>
+  </div>
+
+  <script>
+    function toggleButton() {
+      document.getElementById('continueBtn').disabled = !document.getElementById('agreeCheck').checked;
+    }
+
+    function proceed() {
+      // Redirect to your login or home page
+      window.location.href = 'login.html'; // or index.html or dashboard.html
+    }
+  </script>
+
+</body>
+</html>

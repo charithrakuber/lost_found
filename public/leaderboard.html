@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Leaderboard - Item Vault</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #f0f8ff;
+      padding: 20px;
+    }
+    h1 {
+      text-align: center;
+      color: #333;
+    }
+    .leaderboard {
+      margin: 0 auto;
+      max-width: 800px;
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+      overflow: hidden;
+    }
+    .row {
+      display: flex;
+      justify-content: space-between;
+      padding: 15px 20px;
+      border-bottom: 1px solid #eee;
+    }
+    .row.header {
+      background-color: #4caf50;
+      color: white;
+      font-weight: bold;
+    }
+    .row:last-child {
+      border-bottom: none;
+    }
+    .badge {
+      background-color: gold;
+      color: #333;
+      padding: 4px 8px;
+      margin: 2px;
+      border-radius: 6px;
+      font-size: 0.8em;
+      display: inline-block;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>🏆 Top Contributors</h1>
+
+  <div class="leaderboard" id="leaderboard">
+    <div class="row header">
+      <div>Name</div>
+      <div>Points</div>
+      <div>Badges</div>
+    </div>
+    <!-- User rows go here -->
+  </div>
+
+  <script>
+    async function loadLeaderboard() {
+      const res = await fetch('/api/rewards/leaderboard');
+      const users = await res.json();
+      const board = document.getElementById('leaderboard');
+
+      users.forEach(user => {
+        const row = document.createElement('div');
+        row.classList.add('row');
+
+        const nameCol = document.createElement('div');
+        nameCol.textContent = user.name || user.email;
+
+        const pointsCol = document.createElement('div');
+        pointsCol.textContent = user.points;
+
+        const badgeCol = document.createElement('div');
+        if (user.badges && user.badges.length > 0) {
+          user.badges.forEach(b => {
+            const badge = document.createElement('span');
+            badge.classList.add('badge');
+            badge.textContent = b;
+            badgeCol.appendChild(badge);
+          });
+        } else {
+          badgeCol.textContent = '—';
+        }
+
+        row.appendChild(nameCol);
+        row.appendChild(pointsCol);
+        row.appendChild(badgeCol);
+
+        board.appendChild(row);
+      });
+    }
+
+    loadLeaderboard();
+  </script>
+
+</body>
+</html>
