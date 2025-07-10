@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Rewards & Coupons - Item Vault</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 20px;
+      background: #f5f5f5;
+    }
+    h1 { color: #333; }
+    .points-box {
+      background: #fff;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+      margin-bottom: 20px;
+    }
+    .coupon {
+      background: #fff;
+      border: 2px dashed #4caf50;
+      padding: 15px;
+      margin-bottom: 15px;
+      border-radius: 10px;
+    }
+    button {
+      background: #4caf50;
+      color: white;
+      padding: 8px 14px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    button:disabled {
+      background: #ccc;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>🎁 Rewards & Coupons</h1>
+
+  <div class="points-box">
+    <h2>Your Points: <span id="userPoints">Loading...</span></h2>
+  </div>
+
+  <h3>Available Rewards</h3>
+  <div class="coupon">
+    <p><strong>Free Coffee Coupon ☕</strong><br>Cost: 100 points</p>
+    <button onclick="redeemReward('Free Coffee Coupon', 100)">Redeem</button>
+  </div>
+
+  <div class="coupon">
+    <p><strong>₹50 Flipkart Voucher 🛒</strong><br>Cost: 200 points</p>
+    <button onclick="redeemReward('Flipkart ₹50 Voucher', 200)">Redeem</button>
+  </div>
+
+  <div class="coupon">
+    <p><strong>Item Vault T-shirt 👕</strong><br>Cost: 500 points</p>
+    <button onclick="redeemReward('Item Vault T-shirt', 500)">Redeem</button>
+  </div>
+
+  <script>
+    const userEmail = prompt("Enter your registered email:");
+
+    async function getUserPoints() {
+      const res = await fetch('/api/rewards/leaderboard'); // quick hack to fetch user points
+      const data = await res.json();
+      const user = data.find(u => u.email === userEmail);
+      if (user) {
+        document.getElementById('userPoints').textContent = user.points;
+      } else {
+        document.getElementById('userPoints').textContent = 'User not found';
+      }
+    }
+
+    async function redeemReward(name, cost) {
+      const confirmRedeem = confirm(`Are you sure you want to redeem "${name}" for ${cost} points?`);
+      if (!confirmRedeem) return;
+
+      const res = await fetch('/api/rewards/redeem', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: userEmail,
+          rewardName: name,
+          pointCost: cost
+        })
+      });
+
+      const data = await res.json();
+      if (data.success) {
+        alert(`✅ Reward Redeemed: ${name}`);
+        document.getElementById('userPoints').textContent = data.points;
+      } else {
+        alert(`❌ Failed: ${data.error || 'Not enough points'}`);
+      }
+    }
+
+    getUserPoints();
+  </script>
+
+</body>
+</html>

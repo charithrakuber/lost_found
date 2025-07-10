@@ -53,11 +53,14 @@
 <body>
 
   <h1>🎯 Daily Quests</h1>
-
   <div id="questList"></div>
 
   <script>
-    const userEmail = prompt("Enter your registered email:");
+    const userEmail = localStorage.getItem('email');
+    if (!userEmail) {
+      alert('User not logged in. Redirecting to login...');
+      window.location.href = 'index.html';
+    }
 
     const quests = [
       { id: 'q1', title: 'Report a lost item', points: 50 },
@@ -81,7 +84,6 @@
       });
 
       if (res.ok) {
-        // Mark quest as completed in backend
         await fetch('/api/user/quests/complete', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },

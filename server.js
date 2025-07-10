@@ -9,6 +9,8 @@ const bodyParser = require('body-parser');
 const multer = require('multer');
 const nodemailer = require('nodemailer');
 const Item = require('./models/Item');
+const User = require('./models/user'); // Make sure casing matches actual file
+
 
 const app = express();
 
@@ -128,9 +130,9 @@ if (finalRes.text) {
   const { item: extractedItem, color: extractedColor, locations: extractedLocations } = extractKeywordsFromText(finalRes.text);
 
   // Only auto-fill if fields are missing in the form
-  if (!item) req.body.item = extractedItem;
-  if (color) req.body.color = extractedColor;
-  if (!location1 && !location2 && !location3 && extractedLocations.length) {
+  if (!req.body.item) req.body.item = extractedItem;
+  if (!req.body.color) req.body.color = extractedColor;
+  if (!req.body.location1 && !req.body.location2 && !req.body.location3 && extractedLocations.length) {
     req.body.location1 = extractedLocations[0] || '';
     req.body.location2 = extractedLocations[1] || '';
     req.body.location3 = extractedLocations[2] || '';
@@ -255,6 +257,106 @@ app.get('/api/reports', async (req, res) => {
   } catch (err) {
     console.error('Failed to fetch reports:', err);
     res.status(500).json({ error: 'Server error while fetching reports' });
+  }
+});
+// Import your User model (create it if not already)
+const User = require('./models/user'); // Make sure User.js exists in models/
+
+// Add points to a user
+app.post('/api/rewards/addPoints', async (req, res) => {
+  const { email, points } = req.body;
+
+  try {
+    const user = await User.findOne({ email });
+    if (!user) return res.status(404).send('User not found');
+
+    user.points += points;
+
+    // Badge logic
+    if (user.points >= 1000 && !user.badges.includes('Trust Champion'))
+      user.badges.push('Trust Champion');
+    else if (user.points >= 500 && !user.badges.includes('Gold Guardian'))
+      user.badges.push('Gold Guardian');
+    else if (user.points >= 250 && !user.badges.includes('Silver Finder'))
+      user.badges.push('Silver Finder');
+
+    await user.save();
+    res.json({ success: true, points: user.points, badges: user.badges });
+  } catch (err) {
+    console.error('Add points error:', err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+// Leaderboard route
+app.get('/api/rewards/leaderboard', async (req, res) => {
+  try {
+    const topUsers = await User.find()
+      .sort({ points: -1 })
+      .limit(10)
+      .select('name email points badges');
+    res.json(topUsers);
+  } catch (err) {
+    console.error('Leaderboard error:', err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+// Redeem reward route
+app.post('/api/rewards/redeem', async (req, res) => {
+  const { email, rewardName, pointCost } = req.body;
+
+  try {
+    const user = await User.findOne({ email });
+    if (!user || user.points < pointCost)
+      return res.status(400).send('Not enough points');
+
+    user.points -= pointCost;
+    user.redeemedRewards.push(rewardName);
+    await user.save();
+
+    res.json({
+      success: true,
+      rewards: user.redeemedRewards,
+      points: user.points
+    });
+  } catch (err) {
+    console.error('Redeem error:', err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+// ✅ Get completed quests for a user
+app.get('/api/user/quests', async (req, res) => {
+  const { email } = req.query;
+
+  try {
+    const user = await User.findOne({ email });
+    if (!user) return res.json({ completed: [] });
+
+    res.json({ completed: user.questsCompleted || [] });
+  } catch (err) {
+    console.error('Error fetching quests:', err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+// ✅ Mark a quest as completed
+app.post('/api/user/quests/complete', async (req, res) => {
+  const { email, questId } = req.body;
+
+  try {
+    const user = await User.findOne({ email });
+    if (!user) return res.status(404).send('User not found');
+
+    if (!user.questsCompleted.includes(questId)) {
+      user.questsCompleted.push(questId);
+      await user.save();
+    }
+
+    res.json({ success: true });
+  } catch (err) {
+    console.error('Error completing quest:', err);
+    res.status(500).json({ error: 'Server error' });
   }
 });
 
