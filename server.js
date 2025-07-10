@@ -260,7 +260,6 @@ app.get('/api/reports', async (req, res) => {
   }
 });
 // Import your User model (create it if not already)
-const User = require('./models/user'); // Make sure User.js exists in models/
 
 // Add points to a user
 app.post('/api/rewards/addPoints', async (req, res) => {
