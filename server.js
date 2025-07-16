@@ -19,14 +19,38 @@ app.use(express.json());
 app.use(cors());
 app.use(bodyParser.json());
 app.use(express.static('public'));
+
 app.use('/uploads', express.static('uploads'));
+
+
 
 // DB connection
 console.log('Mongo URI:', process.env.MONGO_URI);
 mongoose.connect(process.env.MONGO_URI)
   .then(() => console.log('DB connected'))
   .catch(err => console.error('DB connection error:', err));
+  
+app.get('/api/user', async (req, res) => {
+  const { email } = req.query;
 
+  try {
+    const user = await User.findOne({ email });
+    if (!user) return res.status(404).json({ error: 'User not found' });
+
+    res.json({
+      name: user.name,
+      email: user.email,
+      points: user.points,
+      badges: user.badges,
+      questsCompleted: user.questsCompleted,
+      redeemedRewards: user.redeemedRewards,
+      thankYouNotes: user.thankYouNotes
+    });
+  } catch (err) {
+    console.error('Error fetching user:', err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
 // File upload setup
 const storage = multer.diskStorage({
   destination: (req, file, cb) => cb(null, 'uploads/'),
@@ -326,11 +350,11 @@ app.post('/api/rewards/redeem', async (req, res) => {
 });
 // ✅ Get completed quests for a user
 app.get('/api/user/quests', async (req, res) => {
-  const { email } = req.query;
+  const { email } = req.query.email;
 
   try {
     const user = await User.findOne({ email });
-    if (!user) return res.json({ completed: [] });
+    if (!user) return res.status(404).send('User not found');
 
     res.json({ completed: user.questsCompleted || [] });
   } catch (err) {
@@ -347,16 +371,49 @@ app.post('/api/user/quests/complete', async (req, res) => {
     const user = await User.findOne({ email });
     if (!user) return res.status(404).send('User not found');
 
+    // Add questId if not already present
     if (!user.questsCompleted.includes(questId)) {
       user.questsCompleted.push(questId);
       await user.save();
     }
-
-    res.json({ success: true });
+ res.json({ completed: user.questsCompleted });
   } catch (err) {
     console.error('Error completing quest:', err);
     res.status(500).json({ error: 'Server error' });
   }
 });
+  // ✅ Confirm a matched item and complete q3 quest
+app.post('/api/confirm-match', async (req, res) => {
+  const { email } = req.body;
 
-app.listen(3000, () => console.log('Server running at http://localhost:3000'));
+  try {
+    const user = await User.findOne({ email });
+    if (!user) return res.status(404).send('User not found');
+
+    // Mark q3 as completed
+    if (!user.questsCompleted.includes('q3')) {
+      user.questsCompleted.push('q3');
+      user.points += 75;
+
+      // Badge logic (reuse from rewards route)
+      if (user.points >= 1000 && !user.badges.includes('Trust Champion'))
+        user.badges.push('Trust Champion');
+      else if (user.points >= 500 && !user.badges.includes('Gold Guardian'))
+        user.badges.push('Gold Guardian');
+      else if (user.points >= 250 && !user.badges.includes('Silver Finder'))
+        user.badges.push('Silver Finder');
+
+      await user.save();
+    }
+
+    res.json({ success: true, message: 'Quest q3 completed and points awarded!' });
+  } catch (err) {
+    console.error('Error in /api/confirm-match:', err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+// 🔍 Debug: Get user info by email
+
+
+app.listen(3000, () => {console.log('Server running at http://localhost:3000')});

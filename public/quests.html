@@ -54,74 +54,195 @@
 
   <h1>🎯 Daily Quests</h1>
   <div id="questList"></div>
+  <div id="userPointsSummary" style="margin: 20px; font-size: 1.2rem; color: #2c3e50;">
+  <strong>🎯 Your Total Points:</strong> Loading...
+</div>
+
 
   <script>
-    const userEmail = localStorage.getItem('email');
-    if (!userEmail) {
-      alert('User not logged in. Redirecting to login...');
-      window.location.href = 'index.html';
+
+const userEmail = localStorage.getItem('email');
+  if (!userEmail) {
+    alert('User not logged in. Redirecting to login...');
+    window.location.href = 'index.html';
+  }
+
+  const quests = [
+    { id: 'q1', title: 'Report a lost item', points: 50 },
+    { id: 'q2', title: 'Report a found item', points: 50 },
+    { id: 'q3', title: 'Verify a matching item', points: 75 },
+    { id: 'q4', title: 'Refer a friend to use Item Vault', points: 100 },
+    { id: 'q5', title: 'Complete 3 reports in 1 day', points: 150 }
+  ];
+
+  async function checkCompletedQuests() {
+    console.log("📡 Fetching quests for:", userEmail);
+    const res = await fetch(`/api/user/quests?email=${userEmail}`,{
+       headers: {
+      'Cache-Control': 'no-cache'  // ⬅️ prevent 304 cache
     }
+  });
+    const data = await res.json();
+    console.log("✅ Response from server:", data);
+    return data.completed || [];
+    console.log('Fresh completed quests:', freshCompleted);
 
-    const quests = [
-      { id: 'q1', title: 'Report a lost item', points: 50 },
-      { id: 'q2', title: 'Report a found item', points: 50 },
-      { id: 'q3', title: 'Verify a matching item', points: 75 },
-      { id: 'q4', title: 'Refer a friend to use Item Vault', points: 100 },
-      { id: 'q5', title: 'Complete 3 reports in 1 day', points: 150 }
-    ];
+  }
 
-    async function checkCompletedQuests() {
-      const res = await fetch(`/api/user/quests?email=${userEmail}`);
-      const data = await res.json();
-      return data.completed || [];
-    }
-
-    async function completeQuest(questId, points) {
-      const res = await fetch('/api/rewards/addPoints', {
+  async function completeQuest(questId, points) {
+    const res = await fetch('/api/rewards/addPoints', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: userEmail, points })
+    });
+const result = await res.json();
+console.log('🎉 Points Added:', result.points);
+console.log('🏅 Badges:', result.badges);
+    if (res.ok) {
+      await fetch('/api/user/quests/complete', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: userEmail, points })
+        body: JSON.stringify({ email: userEmail, questId })
       });
 
-      if (res.ok) {
-        await fetch('/api/user/quests/complete', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: userEmail, questId })
-        });
+      alert(`✅ Quest completed! You earned ${points} points.`);
+      location.reload();
+    } else {
+      alert('❌ Failed to reward points.');
+    }
+  }
 
-        alert(`✅ Quest completed! You earned ${points} points.`);
-        location.reload();
-      } else {
-        alert('❌ Failed to reward points.');
-      }
+  let alreadyCheckedAutoComplete = false;
+
+async function autoCheckAndComplete(completed) {
+  console.log("Checking for reportedLost or reportedFound...");
+
+  if (alreadyCheckedAutoComplete) return;
+  alreadyCheckedAutoComplete = true;
+
+  let changed = false;
+
+  if (!completed.includes('q2') && localStorage.getItem('reportedFound') === 'true') {
+    await fetch('/api/user/quests/complete', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: userEmail, questId: 'q2' })
+    });
+
+    await fetch('/api/rewards/addPoints', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: userEmail, points: 50 })
+    });
+
+    localStorage.removeItem('reportedFound');
+    alert("✅ Found item quest auto-completed! 50 points awarded.");
+    changed = true;
+  }
+
+  if (!completed.includes('q1') && localStorage.getItem('reportedLost') === 'true') {
+    await fetch('/api/user/quests/complete', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: userEmail, questId: 'q1' })
+    });
+
+    await fetch('/api/rewards/addPoints', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: userEmail, points: 50 })
+    });
+
+    localStorage.removeItem('reportedLost');
+    alert("✅ Lost item quest auto-completed! 50 points awarded.");
+    changed = true;
+  }
+
+  return changed;
+}
+
+async function renderQuests() {
+  const completed = await checkCompletedQuests();
+  const autoUpdated = await autoCheckAndComplete(completed);
+  console.log("auto complete triggered",autoUpdated);
+
+  // Re-fetch if something changed
+  const freshCompleted = autoUpdated ? await checkCompletedQuests() : completed;
+
+  const container = document.getElementById('questList');
+  const summaryDiv = document.getElementById('userPointsSummary');
+
+  container.innerHTML = ''; // clear old quests if rerendering
+
+
+  const earned = [];
+
+  quests.forEach(q => {
+    const isDone = freshCompleted.includes(q.id);
+    if (isDone) {
+      earned.push(`${q.title} (+${q.points})`);
     }
 
-    async function renderQuests() {
-      const completed = await checkCompletedQuests();
-      const container = document.getElementById('questList');
+    const div = document.createElement('div');
+    div.className = 'quest';
 
-      quests.forEach(q => {
-        const div = document.createElement('div');
-        div.className = 'quest';
+    const left = document.createElement('div');
+    left.innerHTML = `<div class="quest-title">${q.title}</div><div class="quest-points">${q.points} pts</div>`;
 
-        const left = document.createElement('div');
-        left.innerHTML = `<div class="quest-title">${q.title}</div><div class="quest-points">${q.points} pts</div>`;
+    const button = document.createElement('button');
+    button.textContent = isDone ? 'Completed' : 'Complete';
+    button.disabled = isDone;
+   
+button.onclick = () => {
+  switch (q.id) {
+    case 'q1':
+      // Report Lost Item
+      localStorage.setItem('reportedLost', 'true');
+      window.location.href = 'report.html?type=lost';
+      break;
+    case 'q2':
+      // Report Found Item
+      localStorage.setItem('reportedFound', 'true');
+      window.location.href = 'report.html?type=found';
+      break;
+    case 'q3':
+      // Verify Matching Item (if you have this page)
+      window.location.href = 'verify.html';
+      break;
+    case 'q4':
+      // Show referral link
+      alert('Share this link with your friend: https://itemvault.in/signup?ref=' + userEmail);
+      break;
+    case 'q5':
+      alert('Complete 3 reports today to earn this!');
+      break;
+    default:
+      console.warn('Unknown quest.');
+  }
+};
 
-        const button = document.createElement('button');
-        button.textContent = completed.includes(q.id) ? 'Completed' : 'Complete';
-        button.disabled = completed.includes(q.id);
-        button.onclick = () => completeQuest(q.id, q.points);
+    div.appendChild(left);
+    div.appendChild(button);
+    container.appendChild(div);
+  });
+  
+const userRes = await fetch(`/api/user?email=${userEmail}`);
+const userData = await userRes.json();
+const totalPoints = userData.points || 0;  // get updated points//
+  summaryDiv.innerHTML = `
+    <strong>🎯 Your Total Points:</strong> ${totalPoints} pts<br/>
+    <span style="font-size: 0.95rem; color: gray;"><em>Earned from:</em> ${earned.join(', ')}</span>
+  `;
+}
+ 
+window.onload = () => {
+  if (window.location.search.includes('updated')) {
+    localStorage.removeItem('reportedLost');
+    localStorage.removeItem('reportedFound');
+  }
+  renderQuests();
+};
 
-        div.appendChild(left);
-        div.appendChild(button);
-
-        container.appendChild(div);
-      });
-    }
-
-    renderQuests();
-  </script>
-
+</script>
 </body>
 </html>

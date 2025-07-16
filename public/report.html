@@ -202,6 +202,13 @@
 
     form.append('type', type);
     form.append('email', email);
+    // 👉 Track quest completion flags
+if (type === 'found') {
+  localStorage.setItem('reportedFound', 'true');
+} else if (type === 'lost') {
+  localStorage.setItem('reportedLost', 'true');
+}
+
 
     try {
       const res = await fetch('http://localhost:3000/api/report', {
@@ -216,6 +223,16 @@
       } else {
         alert('Report submitted.');
       }
+      if (localStorage.getItem('reportedLost')) {
+  alert('🎯 You reported a lost item. This will complete your quest.');
+} else if (localStorage.getItem('reportedFound')) {
+  alert('🎯 You reported a found item. This will complete your quest.');
+}
+      setTimeout(() => {
+  window.location.href = 'quests.html?updated=true';
+}, 1500);
+
+
 
       // Fetch and display similar items
       const allReportsRes = await fetch('http://localhost:3000/api/reports');
@@ -241,6 +258,7 @@
             <p><strong>Emotion Priority:</strong> ${report.emotion || 'neutral'}</p>
             ${report.image ? `<img src="${report.image}" alt="Reported item image" />` : ''}
             <p style="color: green;"><em>Possible match!</em></p>
+            <button onclick="confirmMatchAndReward()">✅ Confirm this is a match</button>
             <p><em>THANK YOU 🙂</em></p>
           `;
           displayDiv.appendChild(div);
@@ -252,6 +270,31 @@
       alert('An error occurred while submitting. Please try again.');
     }
   });
+  async function confirmMatchAndReward() {
+  const email = localStorage.getItem('email');
+  if (!email) return alert('User not logged in');
+
+  try {
+    const res = await fetch('http://localhost:3000/api/confirm-match', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email })
+    });
+
+    const data = await res.json();
+
+    if (res.ok) {
+      alert('✅ Match confirmed! Quest completed and 75 points awarded.');
+      localStorage.setItem('verifiedMatch', 'true'); // Optional flag if you want
+    } else {
+      alert('❌ Could not confirm match.');
+    }
+  } catch (err) {
+    console.error('Error confirming match:', err);
+    alert('Something went wrong.');
+  }
+}
+
 </script>
 
 
