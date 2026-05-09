@@ -148,53 +148,113 @@
     <img src="https://cdn-icons-png.flaticon.com/512/3756/3756935.png" alt="Lost and Found Illustration" />
   </div>
 </div>
-
 <script>
   let mediaRecorder;
   let audioChunks = [];
-  let recordedAudioFile = null; // 👈 Global variable to store audio
+  let recordedAudioFile = null;
+  let lastTranscript = null;
 
-  document.getElementById('startRecording').addEventListener('click', async () => {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    mediaRecorder = new MediaRecorder(stream);
-    audioChunks = [];
+  const startBtn = document.getElementById('startRecording');
+  const stopBtn = document.getElementById('stopRecording');
+  const audioPreview = document.getElementById('audioPreview');
 
-    mediaRecorder.ondataavailable = e => {
-      audioChunks.push(e.data);
-    };
+  startBtn.addEventListener('click', async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      mediaRecorder = new MediaRecorder(stream, {mimetype:'audio/wav' })
+      audioChunks = [];
 
-    mediaRecorder.onstop = () => {
-      const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
-      const audioUrl = URL.createObjectURL(audioBlob);
-      document.getElementById('audioPreview').src = audioUrl;
+      mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
 
-      recordedAudioFile = new File([audioBlob], 'voice_message.webm', { type: 'audio/webm' });
-    };
+      mediaRecorder.onstop = async () => {
+        const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+        const audioUrl = URL.createObjectURL(audioBlob);
+        audioPreview.src = audioUrl;
+        recordedAudioFile = new File([audioBlob], 'voice_message.webm', { type: 'audio/webm' });
 
-    mediaRecorder.start();
-    document.getElementById('startRecording').disabled = true;
-    document.getElementById('stopRecording').disabled = false;
+        // Immediately upload audio for transcription -> autofill
+        try {
+          const form = new FormData();
+          form.append('audio', recordedAudioFile);
+
+          const res = await fetch('http://localhost:3000/api/audio-to-text', {
+            method: 'POST',
+            body: form
+          });
+
+          if (res.status === 202) {
+            // processing - notify user
+            alert('Transcription is processing. Please wait a moment and then submit the form after reviewing the autofill.');
+            lastTranscript = null;
+            return;
+          }
+
+          const data = await res.json();
+          if (data.error) {
+            console.error('Transcription error:', data);
+            alert('Could not transcribe audio automatically. Please type details manually.');
+            return;
+          }
+
+          // autofill fields (only fill if fields are empty to avoid overwriting user's typed text)
+          if (data.item && !document.getElementById('item').value) document.getElementById('item').value = data.item;
+          if (data.color && !document.querySelector('input[name="color"]').value) document.querySelector('input[name="color"]').value = data.color;
+          // Fill location fields
+          const locs = data.locations || [];
+          const locInputs = ['location1','location2','location3'];
+          for (let i=0;i<locs.length && i<3;i++){
+            if (!document.querySelector(`input[name="${locInputs[i]}"]`).value) {
+              document.querySelector(`input[name="${locInputs[i]}"]`).value = locs[i];
+            }
+          }
+
+          // store transcript & emotion for later submission if user accepts
+          lastTranscript = { text: data.text, emotion: data.emotion };
+          // show a small message to user
+          alert('Autofill applied from audio. Please verify fields and submit the report when ready.');
+        } catch (err) {
+          console.error('Audio to text failed', err);
+          alert('Audio transcription failed. Please submit manually.');
+        }
+      };
+
+      mediaRecorder.start();
+      startBtn.disabled = true;
+      stopBtn.disabled = false;
+    } catch (err) {
+      console.error('Could not start audio recording', err);
+      alert('Could not access microphone. Check permissions.');
+    }
   });
 
-  document.getElementById('stopRecording').addEventListener('click', () => {
-    mediaRecorder.stop();
-    document.getElementById('startRecording').disabled = false;
-    document.getElementById('stopRecording').disabled = true;
+  stopBtn.addEventListener('click', () => {
+    if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+      mediaRecorder.stop();
+      startBtn.disabled = false;
+      stopBtn.disabled = true;
+    }
   });
 
   document.getElementById('reportForm').addEventListener('submit', async function (e) {
     e.preventDefault();
 
     const form = new FormData(this);
+
+    // attach recorded audio file if present (so backend saves it for reference)
     if (recordedAudioFile) {
       form.append('audio', recordedAudioFile);
-       console.log('Audio file added:', recordedAudioFile);// 👈 Attach audio safely
+      // include emotion if available from transcript
+      if (lastTranscript && lastTranscript.emotion) {
+        form.append('emotion', lastTranscript.emotion);
+      }
+      if (lastTranscript && lastTranscript.text) {
+        form.append('transcriptText', lastTranscript.text);
+      }
     }
 
     const itemType = form.get('item');
-    const type = new URLSearchParams(window.location.search).get('type');
+    const type = new URLSearchParams(window.location.search).get('type') || 'lost';
     const email = localStorage.getItem('email');
-
     if (!email) {
       alert('Please log in to report an item.');
       return;
@@ -202,13 +262,10 @@
 
     form.append('type', type);
     form.append('email', email);
-    // 👉 Track quest completion flags
-if (type === 'found') {
-  localStorage.setItem('reportedFound', 'true');
-} else if (type === 'lost') {
-  localStorage.setItem('reportedLost', 'true');
-}
 
+    // quest flags
+    if (type === 'found') localStorage.setItem('reportedFound', 'true');
+    else if (type === 'lost') localStorage.setItem('reportedLost', 'true');
 
     try {
       const res = await fetch('http://localhost:3000/api/report', {
@@ -223,23 +280,21 @@ if (type === 'found') {
       } else {
         alert('Report submitted.');
       }
+
       if (localStorage.getItem('reportedLost')) {
-  alert('🎯 You reported a lost item. This will complete your quest.');
-} else if (localStorage.getItem('reportedFound')) {
-  alert('🎯 You reported a found item. This will complete your quest.');
-}
-      setTimeout(() => {
-  window.location.href = 'quests.html?updated=true';
-}, 1500);
+        alert('🎯 You reported a lost item. This will complete your quest.');
+      } else if (localStorage.getItem('reportedFound')) {
+        alert('🎯 You reported a found item. This will complete your quest.');
+      }
 
-
-
-      // Fetch and display similar items
+      // After successful save, refresh list of reports and show matching candidates
       const allReportsRes = await fetch('http://localhost:3000/api/reports');
       const allReports = await allReportsRes.json();
 
       const matched = allReports.filter(report =>
-        report.item === itemType && report.email !== email
+        report.item && itemType &&
+        report.item.toLowerCase() === itemType.toLowerCase() &&
+        report.email !== email
       );
 
       const displayDiv = document.getElementById('matchedReports');
@@ -253,12 +308,12 @@ if (type === 'found') {
           div.className = 'matched-report';
           div.innerHTML = `
             <p><strong>Item:</strong> ${report.item}</p>
-            <p><strong>Color:</strong> ${report.color}</p>
-            <p><strong>Location:</strong> ${report.location.join(', ')}</p>
+            <p><strong>Color:</strong> ${report.color || 'unknown'}</p>
+            <p><strong>Location:</strong> ${report.location ? (Array.isArray(report.location) ? report.location.join(', ') : report.location) : 'unknown'}</p>
             <p><strong>Emotion Priority:</strong> ${report.emotion || 'neutral'}</p>
             ${report.image ? `<img src="${report.image}" alt="Reported item image" />` : ''}
             <p style="color: green;"><em>Possible match!</em></p>
-            <button onclick="confirmMatchAndReward()">✅ Confirm this is a match</button>
+            <button onclick="confirmMatchAndReward('${report.email}')">✅ Confirm this is a match</button>
             <p><em>THANK YOU 🙂</em></p>
           `;
           displayDiv.appendChild(div);
@@ -270,32 +325,33 @@ if (type === 'found') {
       alert('An error occurred while submitting. Please try again.');
     }
   });
-  async function confirmMatchAndReward() {
-  const email = localStorage.getItem('email');
-  if (!email) return alert('User not logged in');
 
-  try {
-    const res = await fetch('http://localhost:3000/api/confirm-match', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email })
-    });
+  // Updated confirm to include param to know which match email we're confirming (optional)
+  async function confirmMatchAndReward(matchUserEmail) {
+    const email = localStorage.getItem('email');
+    if (!email) return alert('User not logged in');
 
-    const data = await res.json();
+    try {
+      const res = await fetch('http://localhost:3000/api/confirm-match', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email })
+      });
 
-    if (res.ok) {
-      alert('✅ Match confirmed! Quest completed and 75 points awarded.');
-      localStorage.setItem('verifiedMatch', 'true'); // Optional flag if you want
-    } else {
-      alert('❌ Could not confirm match.');
+      const data = await res.json();
+      if (res.ok) {
+        alert('✅ Match confirmed! Quest completed and 75 points awarded.');
+        localStorage.setItem('verifiedMatch', 'true');
+      } else {
+        alert('❌ Could not confirm match.');
+      }
+    } catch (err) {
+      console.error('Error confirming match:', err);
+      alert('Something went wrong.');
     }
-  } catch (err) {
-    console.error('Error confirming match:', err);
-    alert('Something went wrong.');
   }
-}
-
 </script>
+
 
 
 </body>

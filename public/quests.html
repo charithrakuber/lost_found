@@ -84,6 +84,7 @@ const userEmail = localStorage.getItem('email');
   });
     const data = await res.json();
     console.log("✅ Response from server:", data);
+    console.log("⬅️ Completed Quests Array:", data.completed);
     return data.completed || [];
     console.log('Fresh completed quests:', freshCompleted);
 
@@ -164,6 +165,7 @@ async function autoCheckAndComplete(completed) {
 async function renderQuests() {
   const completed = await checkCompletedQuests();
   const autoUpdated = await autoCheckAndComplete(completed);
+   
   console.log("auto complete triggered",autoUpdated);
 
   // Re-fetch if something changed
@@ -179,6 +181,7 @@ async function renderQuests() {
 
   quests.forEach(q => {
     const isDone = freshCompleted.includes(q.id);
+  console.log(`Quest ${q.id} completed?`, isDone);
     if (isDone) {
       earned.push(`${q.title} (+${q.points})`);
     }
@@ -226,22 +229,24 @@ button.onclick = () => {
     container.appendChild(div);
   });
   
-const userRes = await fetch(`/api/user?email=${userEmail}`);
+const userRes = await fetch(`/api/user?email=${userEmail}&t=${Date.now()}`);
 const userData = await userRes.json();
 const totalPoints = userData.points || 0;  // get updated points//
   summaryDiv.innerHTML = `
     <strong>🎯 Your Total Points:</strong> ${totalPoints} pts<br/>
     <span style="font-size: 0.95rem; color: gray;"><em>Earned from:</em> ${earned.join(', ')}</span>
   `;
-}
- 
-window.onload = () => {
   if (window.location.search.includes('updated')) {
     localStorage.removeItem('reportedLost');
     localStorage.removeItem('reportedFound');
   }
-  renderQuests();
+
+}
+ 
+window.onload = async () => {
+  await renderQuests(); // ✅ wait until quests render and check is complete
 };
+
 
 </script>
 </body>
